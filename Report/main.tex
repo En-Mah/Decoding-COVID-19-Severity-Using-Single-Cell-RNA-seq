@@ -1,117 +1,285 @@
-\documentclass[11pt,a4paper]{article}
-\usepackage[margin=24mm]{geometry}
+\documentclass[10pt,a4paper]{article}
+
+% Packages and typography
+\usepackage[margin=1.9cm]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern,microtype,graphicx,booktabs,amsmath,siunitx,caption,subcaption,placeins,xcolor,hyperref}
-\hypersetup{colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!45!black,citecolor=blue!45!black}
-\graphicspath{{figures/}}
-\captionsetup{font=small,labelfont=bf}
+\usepackage{lmodern,microtype,xcolor,titlesec,enumitem,fancyhdr,parskip}
+\usepackage{graphicx,booktabs,caption,amsmath,hyperref}
+\definecolor{navy}{HTML}{20354B}
+\definecolor{muted}{HTML}{64748B}
+\definecolor{linecolor}{HTML}{CBD5E1}
+\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=navy,citecolor=navy,pdftitle={Single-Cell RNA-seq Analysis of COVID-19 PBMCs},pdfauthor={Mahla Entezari}}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
-\newcommand{\plot}[4]{\begin{figure}[!htbp]\centering\includegraphics[width=#1\linewidth,height=.53\textheight,keepaspectratio]{#2}\caption{#3}\label{#4}\end{figure}}
-\title{\textbf{Single-Cell RNA-seq Analysis of COVID-19 PBMCs:}\\ From Preprocessing to Predictive Modeling}
-\author{Prepared by Mahla Entezari\\\small Personal technical report based on a collaborative course project}
-\date{}
+\setlength{\headheight}{20pt}
+\linespread{1.05}
+\titleformat{\section}{\large\bfseries\color{navy}}{\ifnum\value{section}<10 0\fi\thesection\quad}{0pt}{}
+\titlespacing*{\section}{0pt}{11pt}{4pt}
+\titleformat{\subsection}{\normalsize\bfseries\color{navy}}{\thesubsection}{.7em}{}
+\titlespacing*{\subsection}{0pt}{9pt}{4pt}
+\titleformat{\subsubsection}[block]{\normalsize\bfseries\color{navy}}{}{0pt}{}
+\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
+\setlist[itemize]{leftmargin=1.5em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=3pt,topsep=3pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted} Bioinformatics Research Report}
+\fancyhead[R]{\small\color{muted} December 2026}
+\fancyfoot[L]{\small\color{muted} Mahla Entezari}
+\fancyfoot[R]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{linecolor}\leaders\hrule height \headrulewidth\hfill}}
+\graphicspath{{figures/}}
+\captionsetup{hypcap=false,font=small,labelfont={bf,color=navy},textfont={color=muted},skip=4pt,justification=raggedright,singlelinecheck=false}
+\newcommand{\plot}[4]{\par\medskip\noindent\begin{minipage}{\linewidth}\centering\includegraphics[width=#1\linewidth,keepaspectratio]{#2}\captionof{figure}{#3}\label{#4}\end{minipage}\par\smallskip}
+\newcommand{\twoplot}[6]{\par\medskip\noindent\begin{minipage}[t]{.49\linewidth}\centering\vspace{0pt}\includegraphics[width=\linewidth]{#1}\captionof{figure}{#2}\label{#3}\end{minipage}\hfill\begin{minipage}[t]{.49\linewidth}\centering\vspace{0pt}\includegraphics[width=\linewidth]{#4}\captionof{figure}{#5}\label{#6}\end{minipage}\par\smallskip}
 \begin{document}
-\maketitle
-\begin{abstract}
-This project investigated immune-cell gene expression in pooled peripheral blood mononuclear cell (PBMC) samples from healthy individuals and patients with mild, severe, or critical COVID-19. An exploratory single-cell workflow combined quality control, normalization, dimensionality reduction, graph-based clustering and marker-based annotation with supervised learning. The initial matrix contained 72,809 cells and 36,602 genes; 63,736 cells and 25,057 genes remained after filtering. The main predictive task was binary discrimination between healthy and disease cells, with disease severity used to define held-out groups. Six model variants were explored, and four were included in the revised comparison. The residual multilayer perceptron achieved a reported overall AUC of 0.9669, while logistic regression achieved a reported accuracy of 91.22\%. These are exploratory results: global feature selection and a shared healthy sample limit the validity of the evaluation. Independent donor-level validation and training-only feature selection are required before clinical or biological generalization can be claimed.
-\end{abstract}
+{\color{navy}\LARGE\bfseries Single-Cell RNA-seq Analysis of COVID-19 PBMCs:\\ From Preprocessing to Predictive Modeling\par}
+\vspace{7pt}
+{\large Mahla Entezari\par}
+{\small\color{muted} Bioinformatics course project\par}
+\vspace{8pt}
+{\color{linecolor}\hrule height .8pt}
+
 \section{Introduction}
-Single-cell RNA sequencing (scRNA-seq) measures transcript abundance at individual-cell resolution, enabling investigation of immune-cell heterogeneity. COVID-19 provides a setting in which transcriptional profiles may vary with both immune-cell identity and clinical status. The aim was to construct an end-to-end computational workflow and examine whether gene-level features could distinguish healthy from disease cells within immune populations.
+This report presents a comprehensive analysis of a single-cell RNA sequencing (scRNA-seq) dataset derived from Peripheral Blood Mononuclear Cells (PBMCs) of patients with varying severities of COVID-19. The primary objective of this project was to establish a complete analytical pipeline, from data preprocessing to the development of predictive machine learning models, with a focus on biological interpretation and methodological rigor.
 
-The analysis was divided into two stages: exploratory preprocessing and biological annotation, followed by cell-type-specific predictive modeling. Severity was used to organize the evaluation rather than as the target of the principal four-model comparison. A central methodological concern is that the four clinical categories each correspond to a single pooled sample, making sample identity and clinical condition inseparable in the available data. This report distinguishes the original exploratory findings from the evidence that would be required for independent validation.
-\section{Data and preprocessing}
+The dataset chosen for this study (GSE293707) comprises pooled samples from four distinct clinical categories: Healthy controls and individuals with Mild, Severe, and Critical COVID-19. The analysis was structured in two main phases. The first phase involved a standard scRNA-seq preprocessing workflow, including quality control, normalization, dimensionality reduction, clustering, and cell type annotation. The second phase leveraged these results to build and evaluate machine learning models capable of distinguishing Healthy from Disease cells based on cell-type-specific gene expression profiles, with clinical severity used to define held-out evaluation groups.
+
+A key methodological component of this project was the implementation of a Leave-One-Severity-Out (LOSO) validation strategy. In each fold, all cells from one disease severity were held out of model training, while the Healthy pool was divided into two non-overlapping cell subsets. This approach was intended to reduce overlap between training and test data and assess discrimination across disease severities. A key practical outcome of the project was demonstrating that data structure and experimental design strongly influence both statistical validity and machine learning performance. In particular, limited biological replication and feature-level information leakage require careful interpretation of the results.
+
+\section{Data and Preprocessing}
 \subsection{Dataset}
-The public NCBI GEO accession GSE293707 \cite{geo} contains four pooled PBMC samples representing healthy controls and three COVID-19 severity categories (Table~\ref{tab:samples}). The initial expression matrix comprised 72,809 cells and 36,602 genes. The notebook reads 10x filtered HDF5 matrices (not unfiltered droplet data); GSM8888965 and GSM8888966 are mapped according to the metadata rather than the swapped severity words in their filenames. Pooling obscures individual donor variation; the many measured cells are not independent biological replicates.
-\begin{table}[!htbp]\centering\caption{Clinical groups and sample accessions.}\label{tab:samples}
-\begin{tabular}{llr}\toprule Clinical group & GEO sample accession & Initial cells\\\midrule Healthy & GSM8888963 & 18,881\\ Mild & GSM8888964 & 28,632\\ Severe & GSM8888965 & 17,330\\ Critical & GSM8888966 & 7,966\\\bottomrule\end{tabular}\end{table}
-\subsection{Quality control and filtering}
-Quality control assessed the number of detected genes per cell ($n_{\mathrm{genes}}$), total unique molecular identifier (UMI) counts ($n_{\mathrm{counts}}$), and the mitochondrial count fraction ($p_{\mathrm{mito}}$). The original violin and scatter plots (Figures~\ref{fig:qcviolin} and \ref{fig:qcscatter}) illustrate the distributions and the association between library size and detected genes. High mitochondrial fractions can indicate stressed or damaged cells, while extreme gene and count values may indicate low-quality cells or potential doublets; these thresholds alone do not establish doublet status.
-\begin{align*}
-300 &< n_{\mathrm{genes}} < 4000,\\
-800 &< n_{\mathrm{counts}} < 30000,\\
-p_{\mathrm{mito}} &< 15\%.
-\end{align*}
-After cell filtering, 63,736 cells remained (87.54\% of the initial cells). Genes detected in fewer than three cells were removed, leaving 25,057 genes.
-\plot{1}{qc_violin}{Quality-control metric distributions by clinical category before filtering.}{fig:qcviolin}
-\plot{.72}{qc_scatter}{Relationship between UMI counts and detected genes, colored by mitochondrial percentage.}{fig:qcscatter}
-\FloatBarrier
-\subsection{Normalization and feature selection}
-The notebook first preserves raw counts in \texttt{layers['counts']} and selects 3,000 highly variable genes (HVGs) using Seurat v3 with \texttt{gsm\_id} as the batch key and \texttt{subset=True}. Total-count normalization and log transformation are applied \emph{after} this subset. For gene $j$ in cell $i$, and the selected gene set $H$,
-\begin{equation}z_{ij}=\log\left(1+\frac{10^4 x_{ij}}{\sum_{k\in H} x_{ik}}\right).\end{equation}
-The resulting log-normalized matrix is stored in \texttt{adata.raw}; despite its name, this is not the raw count matrix. The working matrix \texttt{adata.X} is subsequently scaled to zero mean and unit variance with a maximum-value parameter of 10. Thus subsequent analysis is restricted to the 3,000 HVGs. Batch-aware selection is not batch correction. All these transformations were performed on the combined dataset, before evaluation splits.
-\subsection{Dimensionality reduction}
-PCA was applied to the selected HVGs. The variance-ratio curve flattens around 15--20 components, motivating retention of 20 PCs (Figure~\ref{fig:pca_var}). The severity and binary-condition projections exhibit substantial overlap (Figures~\ref{fig:pca_severity} and \ref{fig:pca_binary}). The overlap neither rules out sample effects nor establishes a biological severity gradient.
-\plot{.58}{pca_variance}{PCA variance ratio as a function of component rank.}{fig:pca_var}
-\plot{1}{pca_severity}{PCA projections colored by clinical severity.}{fig:pca_severity}
-\plot{.65}{pca_binary}{PCA projection colored by binary condition.}{fig:pca_binary}
-\FloatBarrier
-\subsection{Graph-based clustering}
-A 15-nearest-neighbor graph was constructed using 20 PCs and Leiden clustering was evaluated at resolutions 0.1, 0.2, 0.4, 0.6 and 0.8. Resolution 0.4 was selected as a qualitative compromise between coarse and excessively fragmented clusters, producing 18 clusters (0--17). UMAP visualized the graph structure; the two-dimensional coordinates were not the clustering input. No quantitative stability analysis is established by the reported figures alone.
-\plot{1}{leiden_resolutions}{UMAP visualizations of Leiden partitions at five resolutions.}{fig:res}
-\plot{.74}{leiden_final}{Final Leiden partition at resolution 0.4.}{fig:finalcluster}
-\FloatBarrier
-\subsection{Cell-type annotation and exploratory differential expression}
-Cluster markers were ranked using the Wilcoxon test with Benjamini--Hochberg correction on log-normalized expression. The notebook uses seven canonical marker panels, computes per-cell gene-set scores with Scanpy, averages scores within each Leiden cluster, and assigns the label with the highest mean score (Table~\ref{tab:markers}). The labels are broad and provisional: the implementation does not distinguish CD4/CD8 T-cell or monocyte subtypes, and it has no separate plasma-cell label. Cycling denotes a cell state rather than a distinct immune lineage.
-\begin{table}[!htbp]\centering\caption{Implemented annotation panels and counts from stored notebook output.}\label{tab:markers}
-\begin{tabular}{llr}\toprule Group & Marker panel & Cells\\\midrule Monocytes & LYZ, S100A8, S100A9, FCN1 & 24,162\\ NK cells & NKG7, GNLY, GZMB, PRF1 & 19,023\\ T cells & CD3D, TRAC, IL7R, LTB & 14,350\\ B cells & MS4A1, CD79A, CD74 & 4,049\\ Cycling & MKI67, PCNA, STMN1 & 1,137\\ Platelets & PPBP, PF4, GP9 & 703\\ Dendritic & FCER1A, CLEC10A, HLA-DRA & 312\\\bottomrule\end{tabular}\end{table}
-\plot{.85}{marker_rankings}{Ranked marker genes for each Leiden cluster versus the remaining cells.}{fig:rank}
-\plot{1}{marker_dotplot}{Original marker-expression dot plot. Dot size and color summarize expression prevalence and magnitude.}{fig:dot}
-\FloatBarrier
-Exploratory DE compares Disease versus Healthy separately for each annotated group, pooling all severities. The code applies a Wilcoxon rank-sum test with Benjamini--Hochberg correction on \texttt{adata.raw}, requires at least 50 cells in each condition, and filters at adjusted $p<0.01$ and absolute log fold change $>0.5$. The stored output lists 1,207 gene--cell-type entries: 556 monocyte, 202 B-cell, 194 T-cell, 173 NK-cell, 50 dendritic, 17 platelet and 15 cycling entries. These are exploratory features rather than validated biomarkers. A regex attempts to exclude immunoglobulin and T-cell receptor genes by slicing the working matrix, but AnnData retains its raw variable axis after variable slicing; with \texttt{use\_raw=True}, the intended exclusion is therefore not guaranteed. The p-values cannot establish replicated condition-level inference because cells from a single pool are dependent.
-\section{Predictive modeling}
-\subsection{Task and evaluation design}
-The main task was binary classification: healthy versus disease (mild, severe and critical combined). Clinical severity defined the held-out disease group. The notebook implements a three-fold leave-one-disease-severity-out procedure, with healthy cells split once into disjoint 50/50 training and testing subsets per cell type (Table~\ref{tab:folds}). The same healthy partition is reused across disease folds (NumPy seed 42).
-\begin{table}[!htbp]\centering\caption{Reported revised evaluation design. H denotes healthy cells.}\label{tab:folds}
-\begin{tabular}{lll}\toprule Held-out severity & Training & Testing\\\midrule Mild & H train + Severe + Critical & H test + Mild\\ Severe & H train + Mild + Critical & H test + Severe\\ Critical & H train + Mild + Severe & H test + Critical\\\bottomrule\end{tabular}\end{table}
-This design separates cells and disease pools across training and testing, but both healthy subsets originate from the same pool. Moreover, Phase 7 DE features were selected using the full dataset, including held-out cells. Thus neither the revised split nor the reported AUC establishes an independent sample-level evaluation. The magnitude of remaining feature leakage is unknown. The code confirms individual cells as observations and up to 200 preselected DE genes as features (minimum 10). It extracts \texttt{adata.X}, which was globally scaled and clipped, then fits an additional StandardScaler on each outer training set and applies it to test data. That additional scaler does not undo global feature selection or guarantee removal of the earlier preprocessing dependence. Global annotation also uses held-out cells, making this a transductive exploratory workflow rather than a strictly inductive pipeline.
-\subsection{Models and performance metrics}
-The initial comparison explored linear discriminant analysis (LDA), logistic regression (LogReg), linear support vector machines (Linear SVM), a standard multilayer perceptron (MLP), a residual MLP (ResMLP) and TabNet. The revised four-model comparison retained LDA, LogReg, Linear SVM and ResMLP. The standard MLP was also reported separately. The final implementation uses default LDA, logistic regression (2,000 maximum iterations, balanced class weights), and LinearSVC (balanced class weights). The ResMLP maps the gene features to 128 units, followed by batch normalization, GELU, dropout 0.25, three residual blocks and a single logit. Each residual block contains two linear layers and batch normalization with a skip connection. Training uses a stratified 80/20 split within the outer training cells, weighted binary cross-entropy with logits, AdamW (learning rate $2\times10^{-4}$, weight decay $10^{-4}$), cosine annealing, gradient clipping at 1.0, batch size 256, at most 60 epochs and early-stopping patience 12. The best validation-loss checkpoint is restored. The internal validation remains cell-level and shares pools with internal training.
+The dataset GSE293707 consists of pooled PBMC samples collected from both healthy individuals and COVID-19 patients. It contains transcriptomic data derived from scRNA-seq with a focus on immune cells and their response to infection. The initial matrix includes 72,809 cells from four samples and 36,602 genes. The notebook loads the 10x filtered HDF5 matrices and assigns the severity labels using GSM metadata, including the two files whose severity names differ from their metadata.
 
-ROC-AUC summarizes discrimination over decision thresholds; accuracy is the proportion of correct classifications at a specified threshold. Neither metric corrects for leakage or dependence between cells. No independent-donor confidence intervals were reported.
-\section{Results}
-\subsection{Initial analysis: leakage-affected results}
-The initial comparison produced AUC values above 0.95 across the six model families (Figure~\ref{fig:initial}). Global DE selection exposed test labels to the feature-selection procedure; the stored initial result table contains 15 runs, all labeled T cells / Critical, including repeated MLP, ResMLP and TabNet runs. It is not a comprehensive six-model comparison across all cell types and severity folds. These figures are retained as a record of the exploratory analysis, not valid evidence of predictive generalization.
-\plot{.92}{auc_initial}{Initial model comparison. These AUC values are affected by global feature selection and repeated runs of a single labeled task.}{fig:initial}
-\FloatBarrier
-\subsection{Revised comparison: shared splits with residual leakage}
-The revised comparison code uses identical splits for the four retained models. The stored AUC distributions were lower and more variable than in the initial comparison (Figure~\ref{fig:revised}). This improves comparability but does not remove global DE leakage or the shared healthy-pool dependence. The impact of those biases cannot be quantified from the available results.
-\plot{.85}{auc_revised}{Revised four-model comparison under common cell-level splits; residual leakage remains.}{fig:revised}
-\FloatBarrier
-\subsection{Separate MLP experiment}
-The original report gives a test accuracy of 0.964 and AUC of 0.995 for a standard MLP. The stored initial results identify this as a T-cell / Critical task with 194 genes, 10,826 outer training cells and 3,524 test cells. The MLP is evaluated on the cell-level task and uses 64 hidden units, ReLU, dropout 0.2 and a single logit; Adam at learning rate $3\times10^{-4}$, BCEWithLogitsLoss, batch size 256 and a stratified 80/20 internal split were used. Training loss decreased from 0.6522 to 0.0020 over 150 epochs, while validation loss decreased from 0.5680 to 0.0404. The late gap suggests some overfitting in loss despite strong discrimination (Figure~\ref{fig:mlp}). These values describe a separate experiment and must not be conflated with the aggregate ResMLP comparison.
-\begin{figure}[!htbp]\centering
-\begin{subfigure}{.48\linewidth}\centering\includegraphics[width=\linewidth]{mlp_loss}\caption{Training and validation loss.}\end{subfigure}\hfill
-\begin{subfigure}{.48\linewidth}\centering\includegraphics[width=\linewidth]{mlp_roc}\caption{ROC curve.}\end{subfigure}
-\caption{Standard MLP experiment reported in the original report; evaluation remains potentially biased.}\label{fig:mlp}\end{figure}
-\FloatBarrier
-\subsection{Performance by cell type}
-Figure~\ref{fig:celltype} reports mean AUC across seven broad cell groups. Logistic regression achieved the highest displayed dendritic-cell AUC (0.998), while ResMLP achieved 0.995 in monocytes. The residual network performed better on cycling cells (0.946) than logistic regression (0.907) or linear SVM (0.902). T and NK populations also showed high reported discrimination. These comparisons do not establish that the biological signal is universally conserved or that nonlinear gene interactions explain the observed performance differences.
-\plot{.96}{auc_celltype}{Reported mean AUC by cell type and model, with shared healthy-pool and feature-selection limitations.}{fig:celltype}
-\FloatBarrier
-\subsection{Performance by held-out severity}
-The mild pool had the highest reported ResMLP AUC (0.978); the severe pool had a lower AUC (0.960), and the critical pool reached 0.962 (Figure~\ref{fig:severity}). These are healthy-versus-disease results evaluated against a particular held-out pool, not multiclass severity-prediction scores. Between-pool variability cannot be assigned uniquely to biological severity.
-\plot{.84}{auc_severity}{Reported mean AUC by held-out disease severity and model.}{fig:severity}
-\FloatBarrier
-\subsection{Model comparison and interpretation}
-The original report ranks ResMLP first by overall AUC (0.9669) and identifies logistic regression as a practical alternative, reporting 91.22\% accuracy and nearly comparable AUC. The final notebook output reports arithmetic means of AUC and accuracy grouped by model; the code intends one result per cell-type/severity task and model (up to 21 tasks per model). Table~\ref{tab:metrics} records the saved values. The plotting/summary cells reference \texttt{df} without explicitly reloading the revised results in that section. Their stored outputs agree with the report, but a clean re-execution is needed to verify data provenance.
-\begin{table}[!htbp]\centering\caption{Stored final notebook means, not unbiased estimates.}\label{tab:metrics}
-\begin{tabular}{lrr}\toprule Model & Mean AUC & Mean accuracy\\\midrule ResMLP & 0.966869 & 0.886894\\ LogReg & 0.962160 & 0.912174\\ Linear SVM & 0.958106 & 0.909272\\ LDA & 0.957028 & 0.906846\\\bottomrule\end{tabular}\end{table} Linear models offer a useful baseline and their coefficients can support exploratory interpretation, although correlated features and confounding complicate biological attribution. A published scRNA-seq classifier evaluation \cite{benchmark} provides general methodological context, rather than independent validation of these COVID-19 results.
-\section{Limitations and future directions}
-\textbf{Biological replication.} Thousands of cells originate from only four pools. Donor-level and technical effects may be confounded with condition. Independent donors per clinical group, with donor identifiers, are necessary for robust inference.
+\begin{center}
+\captionof{table}{Clinical categories and initial cell counts.}\label{tab:dataset}
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}llr@{}}\toprule
+Clinical category & Sample accession & Cells\\\midrule
+Healthy & GSM8888963 & 18,881\\
+Mild & GSM8888964 & 28,632\\
+Severe & GSM8888965 & 17,330\\
+Critical & GSM8888966 & 7,966\\\midrule
+Total & Four pooled samples & 72,809\\\bottomrule
+\end{tabular*}
+\end{center}
+The dataset uses pooled samples, meaning that cells from multiple individuals are combined and individual donor identities are not available in the analysis. This can obscure differences between patients. Another challenge is the limited biological replication, specifically the presence of only one Healthy control pool against three disease pools, with one pool per severity. This introduces a risk of pseudoreplication and sample-specific confounding: a model might learn donor or technical patterns rather than general disease biology.
 
-\textbf{Feature and sample leakage.} The global DE feature set includes held-out information. Feature selection, scaling and other fitted transformations should be repeated using training data only within each outer fold. Healthy donors must be disjoint across training and test. Hyperparameter tuning should be confined to inner, donor-grouped splits.
+\newpage
+\subsection{Preprocessing and Biological Analysis}
+\subsubsection{Quality Control (QC) and Filtering}
+The analysis began by loading the data and performing initial quality control. QC metrics were calculated, including the number of detected genes per cell (\texttt{n\_genes}), the total number of UMI counts (\texttt{n\_counts}), and the percentage of mitochondrial gene counts (\texttt{mito\_percent}), a common indicator of cell stress or damage.
+\plot{1}{qc_violin}{Distribution of QC metrics across the four clinical groups before filtering.}{fig:qcviolin}
+The violin plots illustrate the distribution of these QC metrics across the four severity groups. While the distributions are broadly similar, observable differences in the upper ranges of gene and UMI counts may reflect biological or technical differences between the pools.
 
-\textbf{Statistical analysis.} Donor-by-cell-type pseudobulk aggregation would enable replicated expression comparisons if donor-resolved data were available. Multiple-testing correction and effect sizes should accompany DE results. Pseudobulk cannot recover donor identities from an inseparable pool.
+\noindent\begin{minipage}[t]{.45\linewidth}\vspace{0pt}
+The scatter plot shows the relationship between \texttt{n\_counts} and \texttt{n\_genes}, with mitochondrial percentage as a color gradient. It helps visualize the rationale behind the chosen thresholds, including cells with high mitochondrial content and low gene counts.
 
-\textbf{Model improvements.} Elastic-net logistic regression, appropriate regularization and independently validated gene signatures are promising directions. Additional work could compare batch-aware approaches without inadvertently removing disease-associated biology, and evaluate model transfer to an independent COVID-19 cohort. Spatial transcriptomics is a possible extension, not a component of the completed project.
-\section{Conclusion}
-The project established an exploratory workflow for processing, clustering and annotating COVID-19 PBMC single-cell transcriptomes and comparing supervised classifiers. Linear models were competitive with deeper models in the reported experiments. The main result is methodological as much as predictive: apparently strong cell-level discrimination can coexist with substantial risk of information leakage and biological confounding. The available results justify further investigation, but not validated clinical classification, independent donor generalization, or causal biological conclusions.
-\section*{Reproducibility and source note}
-This personal technical report is based on the original collaborative course report and the public project repository \cite{repo}. All 15 plot assets are extracted from the original PDF; no plots were simulated or recomputed. The repository README and full notebook source and saved outputs were inspected (notebook blob SHA \texttt{84f1807c79e853cbd6c9b39d1f93ad966bd419d8}). Code was not re-executed. The notebook Markdown immediately before the revised approach claims training-only feature selection, whereas the next Markdown section and the executable code confirm full-data DEG selection, and the final filename incorrectly suggests a leakage-free evaluation. The report follows the executable code when documentation conflicts. The repository figure-folder listing was retrieved, but binary images could not be transferred into this project; the 15 original PDF plots are retained. This document does not establish sole authorship of the underlying collaborative project.
-\begin{thebibliography}{9}
-\bibitem{geo} NCBI Gene Expression Omnibus. Series GSE293707. \url{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE293707}.
-\bibitem{benchmark} A Systematic Evaluation of Supervised Machine Learning Algorithms for Cell Phenotype Classification Using Single-Cell RNA Sequencing Data. \emph{Frontiers in Genetics}, 13:836798 (2022). DOI: \href{https://doi.org/10.3389/fgene.2022.836798}{10.3389/fgene.2022.836798}; PMID: 35281805.
-\bibitem{repo} Project repository: Decoding COVID-19 Severity Using Single-Cell RNA-seq. \url{https://github.com/En-Mah/Decoding-COVID-19-Severity-Using-Single-Cell-RNA-seq}.
-\end{thebibliography}
+Based on these metrics, a filtering strategy was applied to remove low-quality cells and potential doublets:
+\begin{itemize}
+\item $300 < n_{\mathrm{genes}} < 4{,}000$
+\item $800 < n_{\mathrm{counts}} < 30{,}000$
+\item Mitochondrial percentage $<15\%$
+\end{itemize}
+\end{minipage}\hfill\begin{minipage}[t]{.51\linewidth}\vspace{0pt}\centering
+\includegraphics[width=\linewidth]{qc_scatter}\captionof{figure}{UMI counts versus detected genes, colored by mitochondrial percentage.}\label{fig:qcscatter}
+\end{minipage}
+
+After filtering, the dataset was reduced to 63,736 cells. Subsequently, genes detected in fewer than three cells were removed, resulting in an expression matrix of 63,736 cells and 25,057 genes. The thresholds remove potential doublets, but no dedicated doublet detection method was implemented.
+
+\subsubsection{Normalization and Feature Selection}
+Highly variable genes (HVGs) were first identified from raw counts using the \texttt{seurat\_v3} method, with \texttt{gsm\_id} specified as the batch key. The top 3,000 HVGs were selected for downstream analysis. This batch-aware selection considers variation across samples, but does not constitute batch correction or guarantee that the selected variation is biological.
+
+To account for differences in library size, the selected gene matrix was normalized using a target sum of $10^4$, followed by a log transformation. The normalized expression was stored in \texttt{adata.raw}, while raw counts were preserved in the counts layer. The working matrix was then scaled to zero mean and unit variance with a maximum-value parameter of 10 for downstream PCA. These operations were performed on the combined dataset before the machine learning splits.
+
+\newpage
+\subsubsection{Dimensionality Reduction and Clustering}
+PCA is a common technique for reducing the number of dimensions in large datasets such as scRNA-seq. PCA was applied using the top 3,000 HVGs, reducing the representation to principal components that capture the largest directions of variation.
+
+\noindent\begin{minipage}[t]{.56\linewidth}\vspace{0pt}
+The PCA variance ratio plot showed a sharp decrease in variance explained within the first components, followed by a gradual plateau after approximately 15--20 PCs. Therefore, 20 principal components were selected for constructing the neighborhood graph.
+
+The PCA plots show a typical L-shaped structure in the PBMC data, with PC1 accounting for the largest individual share of variance. When colored by severity, there is no complete separation between the clinical groups, although some shifts in their distributions can be observed.
+\end{minipage}\hfill\begin{minipage}[t]{.40\linewidth}\vspace{0pt}\centering
+\includegraphics[width=\linewidth]{pca_variance}\captionof{figure}{PCA variance ratio by component rank.}\label{fig:pcavar}
+\end{minipage}
+
+\noindent\begin{minipage}[t]{.60\linewidth}\vspace{0pt}\centering
+\includegraphics[width=\linewidth]{pca_severity}\captionof{figure}{PCA projections colored by clinical severity.}\label{fig:pcaseverity}
+\end{minipage}\hfill\begin{minipage}[t]{.36\linewidth}\vspace{0pt}\centering
+\includegraphics[width=\linewidth]{pca_binary}\captionof{figure}{PCA projection colored by Healthy/Disease condition.}\label{fig:pcabinary}
+\end{minipage}
+
+The binary condition also shows substantial overlap. This is compatible with the unsupervised nature of PCA, but the plots alone cannot distinguish biological variability from sample-specific or technical effects.
+
+Clustering was performed using the Leiden algorithm on a graph constructed from the PCA representation with 15 nearest neighbors and 20 PCs. UMAP was used to visualize the graph. To determine a suitable clustering granularity, Leiden clustering was performed across multiple resolutions (0.1, 0.2, 0.4, 0.6, and 0.8). The objective was to identify a biologically interpretable partition while avoiding both under-clustering and over-clustering.
+\noindent\begin{minipage}[t]{.63\linewidth}\vspace{0pt}\centering
+\includegraphics[width=\linewidth]{leiden_resolutions}\captionof{figure}{Leiden clustering at five resolution values.}\label{fig:res}
+\end{minipage}\hfill\begin{minipage}[t]{.33\linewidth}\vspace{0pt}\centering
+\includegraphics[width=\linewidth]{leiden_final}\captionof{figure}{Final 18 clusters at resolution 0.4.}\label{fig:finalcluster}
+\end{minipage}
+
+Resolution 0.4 was selected as a qualitative balance between interpretability and clustering granularity, yielding 18 clusters. Major populations were visually separated while preserving structural coherence in the embedding. The selection was based on visual comparison rather than a quantitative stability test.
+
+\newpage
+\subsubsection{Cell Type Annotation and Differential Expression Analysis}
+Clusters were annotated based on the expression of canonical marker genes. The notebook first ranked cluster-versus-rest markers using the Wilcoxon rank-sum test with Benjamini--Hochberg correction. Then, for each cell, a score was calculated using the available genes in each predefined marker panel. Scores were averaged within each cluster, and the label with the highest mean score was assigned to all cells in that cluster.
+
+The following seven broad cell groups were identified in the implemented annotation. Finer subtypes, such as CD4$^+$ and CD8$^+$ T cells, monocyte subtypes and plasma cells, were not separately assigned in the final code. Cycling denotes a proliferative cell state rather than a distinct lineage.
+\begin{center}
+\captionof{table}{Marker panels used in the notebook and resulting cell counts.}\label{tab:markers}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}llr@{}}\toprule
+Cell group & Marker panel & Cells\\\midrule
+Monocytes & LYZ, S100A8, S100A9, FCN1 & 24,162\\
+NK cells & NKG7, GNLY, GZMB, PRF1 & 19,023\\
+T cells & CD3D, TRAC, IL7R, LTB & 14,350\\
+B cells & MS4A1, CD79A, CD74 & 4,049\\
+Cycling & MKI67, PCNA, STMN1 & 1,137\\
+Platelets & PPBP, PF4, GP9 & 703\\
+Dendritic cells & FCER1A, CLEC10A, HLA-DRA & 312\\\bottomrule
+\end{tabular*}
+\end{center}
+\plot{.76}{marker_rankings}{Ranked marker genes for each Leiden cluster versus the remaining cells.}{fig:rankmarkers}
+\plot{1}{marker_dotplot}{Dot plot of ranked cluster markers. Dot size indicates the fraction of cells expressing a gene and color indicates mean expression.}{fig:dotmarkers}
+The limited number of pooled samples may affect representation of minor or rare cell groups. Marker-based labels should therefore be considered provisional rather than independently validated cell identities.
+
+\newpage
+Differential expression analysis was performed separately for each annotated cell group, comparing all Disease cells against Healthy cells using the Wilcoxon rank-sum test and Benjamini--Hochberg correction. The analysis used log-normalized expression restricted to the selected HVGs, with a minimum of 50 cells per condition, adjusted $p<0.01$ and absolute log fold change $>0.5$. In total, 1,207 gene--cell-group entries passed these thresholds. The intended removal of immunoglobulin and T-cell receptor genes may not have been fully applied because the DE function accesses \texttt{adata.raw} after variable subsetting.
+
+A critical limitation must be acknowledged: with one pooled sample per clinical category and no independent Healthy replicate, reliable condition-specific inference cannot be established using these cell-level tests. The observed differences are confounded by inter-sample variability. The DE results were therefore used as exploratory features for machine learning rather than formal biological inference. In the modeling code, up to 200 available DEGs per cell group were selected, with groups containing fewer than 10 features skipped.
+
+\subsubsection{Data Splitting Strategy for Machine Learning}
+For the machine learning phase, a Leave-One-Severity-Out (LOSO) validation scheme was implemented. Within each annotated cell group, Healthy cells were shuffled once using a random seed of 42 and split into two disjoint halves. In each fold:
+\begin{itemize}
+\item \textbf{Training set:} Two complete disease severity groups (e.g., Mild and Severe) along with the first half of the Healthy control cells.
+\item \textbf{Test set:} The remaining disease severity group (e.g., Critical) along with the other half of the Healthy control cells.
+\end{itemize}
+This process was repeated for each disease severity, resulting in three folds with the same Healthy subsets reused across folds. Both sets contain the two binary classes, Healthy and Disease. The code checks that no cell identifiers are shared between the training and test sets.
+\begin{center}
+\captionof{table}{Leave-One-Severity-Out evaluation design. H1 and H2 denote disjoint halves of the same Healthy pool.}\label{tab:loso}
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}lll@{}}\toprule
+Held-out severity & Training set & Test set\\\midrule
+Mild & H1 + Severe + Critical & H2 + Mild\\
+Severe & H1 + Mild + Critical & H2 + Severe\\
+Critical & H1 + Mild + Severe & H2 + Critical\\\bottomrule
+\end{tabular*}
+\end{center}
+However, all Healthy cells originate from a single pooled sample. Splitting them between training and test sets introduces within-sample dependence: the model may partially learn donor-specific or technical patterns rather than purely biological differences. In addition, the global preprocessing and DEG selection steps precede the split. While LOSO prevents direct overlap of disease-pool cells across the outer training and test sets, it does not eliminate all information leakage or establish independent donor-level generalization.
+
+\section{Analysis}
+\subsection{Models}
+In this section, the different classifiers used in the project are reviewed, followed by an analysis of the two modeling approaches and a comparison of their performance. The task was binary classification of individual cells based on selected gene expression features, rather than prediction of four severity classes from averaged sample profiles. The four models in the revised comparison were:
+\begin{enumerate}
+\item \textbf{Linear Discriminant Analysis (LDA):} A generative model that finds a linear combination of features to separate classes.
+\item \textbf{Logistic Regression (LogReg):} A discriminative linear model that estimates the probability of class membership.
+\item \textbf{Support Vector Machine (Linear SVM):} A discriminative classifier that finds a maximum-margin linear decision boundary.
+\item \textbf{Advanced Neural Network (ResMLP):} A multilayer perceptron with residual connections, allowing nonlinear relationships between input features to be modeled.
+\end{enumerate}
+A standard MLP and TabNet were also explored during the initial experiments, but were not included in the final four-model comparison. Performance was evaluated using accuracy and the area under the ROC curve (AUC).
+
+\newpage
+\subsection{Result Analysis}
+\subsubsection{Approach 1: Initial, Leakage-Affected Analysis}
+In the initial modeling approach, the results appeared exceptionally strong across all six model families, with AUC values consistently exceeding 0.95. At first glance, such performance might suggest that the selected gene features are highly discriminative. However, the evaluation design makes these results potentially optimistic.
+\plot{.83}{auc_initial}{Initial model comparison (AUC). The displayed runs are affected by global DEG selection.}{fig:initial}
+The primary issue lies in data leakage during feature selection. The models used differentially expressed genes derived from Phase 7 exploratory analysis, where gene selection was performed using the entire dataset. This means that both training and test cells contributed to identifying the most discriminative genes. As a result, information from test labels was indirectly available before evaluation.
+
+The initial saved result table contains 15 entries, all labeled T cells / Critical, including repeated runs of MLP, ResMLP and TabNet. Thus, the boxplot does not represent a complete comparison across all cell types and severity folds. Classical linear models achieved near-perfect AUC in this exploratory task, while the repeated neural network runs showed some variation. The limited scope and inconsistent organization of the initial experiments reduce the reliability of comparisons across models.
+
+In summary, although the first approach produced impressive numerical results, the presence of feature-level leakage and the limited comparison design mean that these results cannot be interpreted as unbiased estimates of generalization.
+
+\subsubsection{Approach 2: Revised Common-Split Analysis}
+To address the limitations of the first comparison, a revised modeling strategy was implemented with an emphasis on ensuring fair evaluation. For each cell group and held-out severity, all four classifiers were trained and evaluated using exactly the same outer training and test sets. The split procedure described in Section~2 was explicitly applied inside the modeling loop, and a standard scaler was fitted to the training set and applied to the test set.
+
+This design enforces separation at the level of cell identifiers and enables direct comparison among the four models on identical tasks. It also examines binary discrimination when one disease severity is absent from model fitting. However, the feature set was still derived from the full-dataset Phase 7 analysis. Global HVG selection, annotation and initial scaling were also performed before splitting, and the two Healthy subsets still share a pooled source. Consequently, the revised approach does not remove feature-level leakage or within-sample dependence, and the magnitude of the remaining bias cannot be established from the available experiments.
+
+\newpage
+\noindent\begin{minipage}[t]{.45\linewidth}\vspace{0pt}
+The revised comparison produced a wider distribution of AUC values than the initial comparison (Figure~\ref{fig:revised}). This reflects a broader set of reported tasks, rather than proof that the effect of feature leakage has been reduced.
+
+The advanced neural network uses 128 hidden units, three residual blocks, batch normalization, GELU activation and dropout of 0.25. Its training includes weighted binary cross-entropy, AdamW, cosine learning-rate scheduling and early stopping on a stratified 20\% internal validation split. The outer test set is not used for optimization in the revised training function. The internal validation is nevertheless cell-level, not donor-independent.
+\end{minipage}\hfill\begin{minipage}[t]{.51\linewidth}\vspace{0pt}\centering
+\includegraphics[width=\linewidth]{auc_revised}\captionof{figure}{Reported AUC distribution for the revised four-model comparison.}\label{fig:revised}
+\end{minipage}
+
+\subsubsection{Additional MLP Training and Evaluation}
+In addition to the classical machine learning models, a standard MLP was trained in a separate exploratory experiment using an internal validation split and monitoring of training dynamics. The network consists of a 64-unit hidden layer, ReLU, dropout of 0.2 and a single output logit. The training data were divided into training and validation subsets using stratified sampling.
+
+The MLP achieved a test accuracy of 0.964 and AUC of 0.995 for the T-cell / Critical task. The MLP training curve shows rapid early convergence, with training loss 0.6522 and validation loss 0.5680 at epoch 1 of 150, followed by improvement to training loss 0.0020 and validation loss 0.0404 at epoch 150. The widening train--validation gap in later epochs is consistent with overfitting in loss space, even though discrimination remains high. The ROC curve rises steeply toward a high true positive rate at low false positive rates, consistent with the reported AUC.
+\twoplot{mlp_loss}{MLP training and validation loss.}{fig:mlploss}{mlp_roc}{ROC curve for the MLP test experiment.}{fig:mlproc}
+The MLP result is a separate exploratory experiment, not the aggregate performance of the final ResMLP model. Since the selected DEGs were identified using the full dataset, this high AUC should not be interpreted as fully unbiased performance.
+
+\newpage
+\subsection{Comparison of Models}
+In this section, the reported performance of the four classifiers---LDA, Logistic Regression, Linear SVM and the ResMLP-based Advanced Neural Network---is examined under the revised LOSO framework. The comparison is structured at two levels: cell-type-specific performance and performance across held-out disease severities. The saved plotting and summary cells refer to a variable \texttt{df} without explicitly reloading the revised results CSV in that section. The stored figures and numerical summaries are retained as reported; a clean re-execution is needed to verify their data lineage.
+
+\subsubsection{Performance Evaluation across Cell Types}
+The ``Mean AUC per Cell Type \& Model'' heatmap shows high reported discriminative performance, with most AUC values exceeding 0.90.
+\begin{itemize}
+\item \textbf{High-performing lineages:} For T cells, NK cells, Monocytes and Dendritic cells, reported performance was generally high (AUC around 0.98--0.99 for many model--cell-group pairs). In Dendritic cells, Logistic Regression achieved the highest displayed AUC (0.998). ResMLP achieved 0.995 in Monocytes.
+\item \textbf{Cycling cells:} ResMLP showed an advantage (AUC 0.946) over Linear SVM (0.902) and LogReg (0.907) in this group. This motivates further investigation of nonlinear modeling, but does not establish that nonlinear biological interactions explain the observed difference.
+\item \textbf{T and NK cells:} The models performed similarly, with reported AUCs around 0.98--0.99, indicating that the selected features were informative for the available evaluation tasks.
+\end{itemize}
+\plot{1}{auc_celltype}{Reported mean AUC per cell type and model.}{fig:celltype}
+
+\newpage
+\subsubsection{Performance across Held-out Disease Severities}
+The reported severity-level comparison evaluates binary discrimination when one disease severity is held out of model fitting. It does not evaluate four-class severity classification.
+\begin{enumerate}
+\item \textbf{Mild:} The Advanced NN achieved the highest reported mean AUC (0.978).
+\item \textbf{Severe:} A slight decrease in performance was observed, with LDA showing a mean AUC of 0.950 and LogReg and ResMLP remaining around 0.96.
+\item \textbf{Critical:} All four models demonstrated similar reported performance (AUC around 0.96).
+\end{enumerate}
+These differences may reflect characteristics of the available pools. With one pool per severity and residual feature leakage, they cannot establish stability across independently sampled patients.
+
+\plot{.67}{auc_severity}{Reported mean AUC per held-out severity and model.}{fig:severity}
+\subsubsection{Final Model Ranking and Practical Implications}
+Based on the saved aggregate AUC and accuracy results, the four models are ranked by reported mean AUC as follows:
+\begin{center}
+\captionof{table}{Overall mean AUC and accuracy from the saved notebook output.}\label{tab:metrics}
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrr@{}}\toprule
+Model & Mean ROC-AUC & Mean accuracy\\\midrule
+Advanced Neural Network (ResMLP) & \textbf{0.966869} & 88.69\%\\
+Logistic Regression & 0.962160 & \textbf{91.22\%}\\
+Linear SVM & 0.958106 & 90.93\%\\
+LDA & 0.957028 & 90.68\%\\\bottomrule
+\end{tabular*}
+\end{center}
+\begin{enumerate}
+\item \textbf{Advanced Neural Network (ResMLP):} Achieved the highest reported overall AUC and performed particularly well in Cycling cells, where linear models exhibited lower AUC values.
+\item \textbf{Logistic Regression:} Remained highly competitive and achieved the highest reported overall accuracy. Its linear structure makes it a practical and interpretable baseline.
+\item \textbf{Linear SVM:} Performed similarly to Logistic Regression, using a linear maximum-margin decision boundary.
+\item \textbf{LDA:} Also achieved high reported AUC, although it ranked slightly below the other models in the saved aggregate comparison.
+\end{enumerate}
+The observation that linear models perform nearly as well as deeper architectures (with overall AUC differences below 0.02) is consistent with the motivation for comparing classical and neural classifiers in transcriptomic analysis [2]. In this project, the selected gene features were informative for the available tasks. However, no independent validation or statistical test of model differences was reported; the findings do not establish that the disease signal is universally linearly separable.
+
+\newpage
+\section{Conclusion: Biological Interpretation and Insights}
+\subsubsection{Biological Interpretations and Insights}
+The analysis revealed cell-group-specific differences in the observed transcriptomic profiles of the Healthy and COVID-19 PBMC pools. Exploratory differential expression identified candidate gene signatures, particularly within myeloid populations (Monocytes and Dendritic cells), as well as T and NK cells, which showed high reported discriminative performance. These results suggest that selected immune-cell expression profiles may provide useful information about the disease state, including in the available held-out severity tasks.
+
+Nevertheless, these findings must be interpreted within the limitations of the experimental design. The four clinical categories correspond to four pooled samples, and the Healthy cells used for training and testing originate from the same pool. In addition, feature selection was performed using the full dataset. Therefore, the observed patterns cannot establish a universal disease signature or support claims of clinical diagnostic performance without further validation on independent donors.
+
+\subsubsection{The Optimal Predictive Model}
+In evaluating the trade-off between predictive power, computational efficiency, and interpretability, Logistic Regression emerged as a practical model for this project. While the Advanced Neural Network (ResMLP) achieved the highest reported overall AUC (0.9669), Logistic Regression provided higher reported accuracy (91.22\%) and nearly identical AUC results (0.9622). Linear models also allow model predictions to be examined through gene coefficients, although these weights must be interpreted carefully in the presence of correlated features and confounding.
+
+In summary, the project established an end-to-end single-cell analysis and predictive modeling pipeline and demonstrated that linear classifiers can be competitive with more complex neural networks in the reported exploratory comparisons. An important outcome was identifying how feature selection, sample structure, and validation design influence the reliability of performance estimates. The results provide a starting point for further investigation rather than independently validated clinical or biological conclusions.
+
+\section{Future Directions and Improvements}
+To advance this research further, several strategies are recommended:
+\begin{itemize}
+\item \textbf{Expansion of biological replicates:} Incorporate additional independent donors in each clinical category, with donor identifiers, to reduce sample-specific confounding and enable donor-level validation of candidate gene signatures.
+\item \textbf{Pseudobulk analysis:} Aggregate counts by donor and cell type when donor-resolved data are available. This would provide a more appropriate framework for replicated differential expression. Pooling cannot be reversed using pseudobulk alone.
+\item \textbf{Leakage-aware validation:} Recompute HVGs, DEGs and fitted preprocessing within training folds, use disjoint donors for training and testing, and perform hyperparameter tuning within inner training folds. Re-run the notebook in a clean environment and explicitly load the revised result table before plotting.
+\item \textbf{Regularization tuning:} Explore Elastic Net penalties within Logistic Regression to manage correlated gene expression features and refine feature selection. Evaluate the resulting models on an independent dataset before making generalization claims.
+\end{itemize}
+
+\section{References}
+\begin{enumerate}[label={[\arabic*]},leftmargin=1.8em,itemsep=5pt]
+\item NCBI Gene Expression Omnibus. Series GSE293707: single-cell RNA-seq of COVID-19 PBMC samples. \href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE293707}{GEO accession GSE293707}.
+\item A Systematic Evaluation of Supervised Machine Learning Algorithms for Cell Phenotype Classification Using Single-Cell RNA Sequencing Data. \textit{Frontiers in Genetics}, 13:836798 (2022). \href{https://doi.org/10.3389/fgene.2022.836798}{DOI: 10.3389/fgene.2022.836798}; PMID: 35281805.
+\item Project repository and implementation: \href{https://github.com/En-Mah/Decoding-COVID-19-Severity-Using-Single-Cell-RNA-seq/blob/main/bioinformatics-project.ipynb}{Decoding COVID-19 Severity Using Single-Cell RNA-seq, notebook}.
+\end{enumerate}
+{\small\color{muted} Report note: The original figures and saved numerical results are retained. The methods and interpretation have been reconciled with the executable notebook; the experiments have not been re-run.}
 \end{document}

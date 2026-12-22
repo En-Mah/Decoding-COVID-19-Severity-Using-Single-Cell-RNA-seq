@@ -1,0 +1,67 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Data and Preprocessing}{1}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Dataset}{1}{subsection.2.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Clinical categories and initial cell counts.}}{1}{table.1}\protected@file@percent }
+\newlabel{tab:dataset}{{1}{1}{Clinical categories and initial cell counts}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Preprocessing and Biological Analysis}{2}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {2.2.1}Quality Control (QC) and Filtering}{2}{subsubsection.2.2.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Distribution of QC metrics across the four clinical groups before filtering.}}{2}{figure.1}\protected@file@percent }
+\newlabel{fig:qcviolin}{{1}{2}{Distribution of QC metrics across the four clinical groups before filtering}{figure.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces UMI counts versus detected genes, colored by mitochondrial percentage.}}{2}{figure.2}\protected@file@percent }
+\newlabel{fig:qcscatter}{{2}{2}{UMI counts versus detected genes, colored by mitochondrial percentage}{figure.2}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {2.2.2}Normalization and Feature Selection}{2}{subsubsection.2.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {2.2.3}Dimensionality Reduction and Clustering}{3}{subsubsection.2.2.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces PCA variance ratio by component rank.}}{3}{figure.3}\protected@file@percent }
+\newlabel{fig:pcavar}{{3}{3}{PCA variance ratio by component rank}{figure.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces PCA projections colored by clinical severity.}}{3}{figure.4}\protected@file@percent }
+\newlabel{fig:pcaseverity}{{4}{3}{PCA projections colored by clinical severity}{figure.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces PCA projection colored by Healthy/Disease condition.}}{3}{figure.5}\protected@file@percent }
+\newlabel{fig:pcabinary}{{5}{3}{PCA projection colored by Healthy/Disease condition}{figure.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Leiden clustering at five resolution values.}}{3}{figure.6}\protected@file@percent }
+\newlabel{fig:res}{{6}{3}{Leiden clustering at five resolution values}{figure.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Final 18 clusters at resolution 0.4.}}{3}{figure.7}\protected@file@percent }
+\newlabel{fig:finalcluster}{{7}{3}{Final 18 clusters at resolution 0.4}{figure.7}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {2.2.4}Cell Type Annotation and Differential Expression Analysis}{4}{subsubsection.2.2.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Marker panels used in the notebook and resulting cell counts.}}{4}{table.2}\protected@file@percent }
+\newlabel{tab:markers}{{2}{4}{Marker panels used in the notebook and resulting cell counts}{table.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Ranked marker genes for each Leiden cluster versus the remaining cells.}}{4}{figure.8}\protected@file@percent }
+\newlabel{fig:rankmarkers}{{8}{4}{Ranked marker genes for each Leiden cluster versus the remaining cells}{figure.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Dot plot of ranked cluster markers. Dot size indicates the fraction of cells expressing a gene and color indicates mean expression.}}{4}{figure.9}\protected@file@percent }
+\newlabel{fig:dotmarkers}{{9}{4}{Dot plot of ranked cluster markers. Dot size indicates the fraction of cells expressing a gene and color indicates mean expression}{figure.9}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {2.2.5}Data Splitting Strategy for Machine Learning}{5}{subsubsection.2.2.5}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Leave-One-Severity-Out evaluation design. H1 and H2 denote disjoint halves of the same Healthy pool.}}{5}{table.3}\protected@file@percent }
+\newlabel{tab:loso}{{3}{5}{Leave-One-Severity-Out evaluation design. H1 and H2 denote disjoint halves of the same Healthy pool}{table.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Analysis}{5}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Models}{5}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Result Analysis}{6}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.2.1}Approach 1: Initial, Leakage-Affected Analysis}{6}{subsubsection.3.2.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Initial model comparison (AUC). The displayed runs are affected by global DEG selection.}}{6}{figure.10}\protected@file@percent }
+\newlabel{fig:initial}{{10}{6}{Initial model comparison (AUC). The displayed runs are affected by global DEG selection}{figure.10}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.2.2}Approach 2: Revised Common-Split Analysis}{6}{subsubsection.3.2.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Reported AUC distribution for the revised four-model comparison.}}{7}{figure.11}\protected@file@percent }
+\newlabel{fig:revised}{{11}{7}{Reported AUC distribution for the revised four-model comparison}{figure.11}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.2.3}Additional MLP Training and Evaluation}{7}{subsubsection.3.2.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {12}{\ignorespaces MLP training and validation loss.}}{7}{figure.12}\protected@file@percent }
+\newlabel{fig:mlploss}{{12}{7}{MLP training and validation loss}{figure.12}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {13}{\ignorespaces ROC curve for the MLP test experiment.}}{7}{figure.13}\protected@file@percent }
+\newlabel{fig:mlproc}{{13}{7}{ROC curve for the MLP test experiment}{figure.13}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Comparison of Models}{8}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.3.1}Performance Evaluation across Cell Types}{8}{subsubsection.3.3.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {14}{\ignorespaces Reported mean AUC per cell type and model.}}{8}{figure.14}\protected@file@percent }
+\newlabel{fig:celltype}{{14}{8}{Reported mean AUC per cell type and model}{figure.14}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.3.2}Performance across Held-out Disease Severities}{9}{subsubsection.3.3.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {15}{\ignorespaces Reported mean AUC per held-out severity and model.}}{9}{figure.15}\protected@file@percent }
+\newlabel{fig:severity}{{15}{9}{Reported mean AUC per held-out severity and model}{figure.15}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.3.3}Final Model Ranking and Practical Implications}{9}{subsubsection.3.3.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Overall mean AUC and accuracy from the saved notebook output.}}{9}{table.4}\protected@file@percent }
+\newlabel{tab:metrics}{{4}{9}{Overall mean AUC and accuracy from the saved notebook output}{table.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Conclusion: Biological Interpretation and Insights}{10}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.0.1}Biological Interpretations and Insights}{10}{subsubsection.4.0.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.0.2}The Optimal Predictive Model}{10}{subsubsection.4.0.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Future Directions and Improvements}{10}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}References}{10}{section.6}\protected@file@percent }
+\gdef \@abspage@last{10}
