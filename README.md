@@ -1,6 +1,6 @@
 # Single-Cell RNA-seq Analysis of COVID-19 PBMCs: From Preprocessing to Predictive Modeling
 
-**Mahla Entezari** · Bioinformatics course project (group work)
+**Mahla Entezari** · Bioinformatics course project
 
 [Dataset: GSE293707](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE293707) · [Analysis notebook](bioinformatics-project.ipynb)
 
